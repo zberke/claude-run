@@ -5,6 +5,9 @@ import { formatTime } from "./utils";
 import SessionList from "./components/session-list";
 import SessionView from "./components/session-view";
 import { useEventSource } from "./hooks/use-event-source";
+import { useFavorites } from "./hooks/use-favorites";
+
+const FAVORITES_FILTER = "__favorites__";
 
 interface SessionHeaderProps {
   session: Session;
@@ -57,6 +60,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const { favorites, toggleFavorite, isFavorite, count: favoritesCount } = useFavorites();
 
   const handleCopyResumeCommand = useCallback(
     (sessionId: string, projectPath: string) => {
@@ -119,8 +123,11 @@ function App() {
     if (!selectedProject) {
       return sessions;
     }
+    if (selectedProject === FAVORITES_FILTER) {
+      return sessions.filter((s) => favorites.has(s.id));
+    }
     return sessions.filter((s) => s.project === selectedProject);
-  }, [sessions, selectedProject]);
+  }, [sessions, selectedProject, favorites]);
 
   const handleSelectSession = useCallback((sessionId: string) => {
     setSelectedSession(sessionId);
@@ -139,6 +146,9 @@ function App() {
                 className="w-full h-[50px] bg-transparent text-zinc-300 text-sm focus:outline-none cursor-pointer px-5 py-4"
               >
                 <option value="">All Projects</option>
+                <option value={FAVORITES_FILTER}>
+                  ★ Favorites{favoritesCount > 0 ? ` (${favoritesCount})` : ""}
+                </option>
                 {projects.map((project) => {
                   const name = project.split("/").pop() || project;
                   return (
@@ -155,6 +165,8 @@ function App() {
             selectedSession={selectedSession}
             onSelectSession={handleSelectSession}
             loading={loading}
+            onToggleFavorite={toggleFavorite}
+            isFavorite={isFavorite}
           />
         </aside>
       )}

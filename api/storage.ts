@@ -1,4 +1,4 @@
-import { readdir, readFile, stat, open } from "fs/promises";
+import { readdir, readFile, writeFile, stat, open } from "fs/promises";
 import { join, basename } from "path";
 import { homedir } from "os";
 import { createInterface } from "readline";
@@ -537,4 +537,26 @@ export function invalidateSearchIndex(sessionId?: string): void {
   } else {
     searchIndex.clear();
   }
+}
+
+// Favorites storage
+const FAVORITES_FILE = "claude-run-favorites.json";
+
+function getFavoritesPath(): string {
+  return join(claudeDir, FAVORITES_FILE);
+}
+
+export async function getFavorites(): Promise<string[]> {
+  try {
+    const content = await readFile(getFavoritesPath(), "utf-8");
+    const data = JSON.parse(content);
+    return Array.isArray(data) ? data : [];
+  } catch {
+    // File doesn't exist or is invalid
+    return [];
+  }
+}
+
+export async function setFavorites(favorites: string[]): Promise<void> {
+  await writeFile(getFavoritesPath(), JSON.stringify(favorites, null, 2), "utf-8");
 }

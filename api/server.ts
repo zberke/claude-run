@@ -16,6 +16,8 @@ import {
   addToFileIndex,
   searchSessions,
   invalidateSearchIndex,
+  getFavorites,
+  setFavorites,
 } from "./storage";
 import {
   initWatcher,
@@ -85,6 +87,20 @@ export function createServer(options: ServerOptions) {
     }
     const results = await searchSessions(query);
     return c.json(results);
+  });
+
+  app.get("/api/favorites", async (c) => {
+    const favorites = await getFavorites();
+    return c.json(favorites);
+  });
+
+  app.post("/api/favorites", async (c) => {
+    const body = await c.req.json();
+    if (!Array.isArray(body)) {
+      return c.json({ error: "Expected array of session IDs" }, 400);
+    }
+    await setFavorites(body);
+    return c.json({ success: true });
   });
 
   app.get("/api/sessions/stream", async (c) => {
